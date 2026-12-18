@@ -45,15 +45,15 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <!-- Profile Edit button -->
+                <button onclick="openProfileModal(false)" title="Edit profile &amp; update weight" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span class="hidden md:inline">Profile</span>
+                </button>
                 <!-- Export Report button -->
                 <button onclick="exportData()" title="Export a printable report" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    <span class="hidden md:inline">Report</span>
-                </button>
-                <!-- Export Doctor Report button -->
-                <button onclick="exportData()" title="Export a printable report for your doctor" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
@@ -341,6 +341,15 @@
                     <textarea id="profileNotes" rows="2" placeholder="e.g., Lactose intolerant, gluten sensitivity, goals..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 resize-none"></textarea>
                 </div>
 
+                <!-- Weight Update History -->
+                <div id="weightHistorySection" class="hidden pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-700">Weight History</span>
+                        <span id="weightHistoryCount" class="text-[11px] text-slate-400"></span>
+                    </div>
+                    <div id="weightHistoryList" class="space-y-1.5 max-h-32 overflow-y-auto pr-1"></div>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2">
                     <button type="button" id="profileCancelBtn" onclick="closeProfileModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
                         Cancel
@@ -551,9 +560,37 @@
             document.getElementById('profileWeight').value = profile?.weight || '';
             document.getElementById('profileNotes').value = profile?.notes || '';
 
+            renderWeightHistory();
+
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => document.getElementById('profileName').focus(), 50);
+        }
+
+        function renderWeightHistory() {
+            const section = document.getElementById('weightHistorySection');
+            const list = document.getElementById('weightHistoryList');
+            const countEl = document.getElementById('weightHistoryCount');
+            const history = profile?.weightHistory || [];
+
+            if (!section || !list) return;
+            if (history.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            if (countEl) countEl.textContent = `${history.length} update${history.length === 1 ? '' : 's'}`;
+            list.innerHTML = history.slice().reverse().map(entry => {
+                const dt = new Date(entry.date + 'T00:00:00');
+                const dateLabel = isNaN(dt) ? entry.date : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                return `
+                    <div class="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                        <span class="text-slate-500">${escapeHtml(dateLabel)}</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(entry.weight)} kg</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         function closeProfileModal() {
@@ -567,12 +604,21 @@
             const name = document.getElementById('profileName').value.trim();
             if (!name) return;
 
+            const newWeight = document.getElementById('profileWeight').value.trim();
+            const weightHistory = Array.isArray(profile?.weightHistory) ? [...profile.weightHistory] : [];
+
+            // Track weight updates when a weight is entered or changed
+            if (newWeight && (!profile || profile.weight !== newWeight)) {
+                weightHistory.push({ date: getTodayStr(), weight: newWeight });
+            }
+
             profile = {
                 name,
                 age: document.getElementById('profileAge').value.trim(),
                 height: document.getElementById('profileHeight').value.trim(),
-                weight: document.getElementById('profileWeight').value.trim(),
+                weight: newWeight,
                 notes: document.getElementById('profileNotes').value.trim(),
+                weightHistory,
             };
             persistProfile();
             applyProfileToUI();
