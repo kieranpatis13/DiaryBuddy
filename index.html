@@ -3,42 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Diary Buddy</title>
+    <title>Diary Buddy — Food, Drink &amp; Symptom Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                            700: '#15803d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        /* Custom subtle scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        
-        /* Smooth modal animation */
         @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.97) translateY(8px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
         }
         .animate-modal { animation: fadeIn 0.2s ease-out forwards; }
 
@@ -75,19 +45,19 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <!-- Profile button -->
-                <button onclick="openProfileModal()" title="Edit profile details" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
+                <!-- Export Report button -->
+                <button onclick="exportData()" title="Export a printable report" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
-                    <span class="hidden md:inline">Profile</span>
+                    <span class="hidden md:inline">Report</span>
                 </button>
-                <!-- Export JSON button -->
-                <button onclick="exportData()" title="Export all logs as JSON" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
+                <!-- Export Doctor Report button -->
+                <button onclick="exportData()" title="Export a printable report for your doctor" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors text-sm font-medium flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
-                    <span class="hidden md:inline">Export</span>
+                    <span class="hidden md:inline">Report</span>
                 </button>
                 <!-- Add Entry CTA -->
                 <button onclick="openModal()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-1.5">
@@ -553,10 +523,10 @@
             const titleEl = document.getElementById('headerTitle');
             if (profile && profile.name) {
                 if (titleEl) titleEl.textContent = `${profile.name}'s Diary`;
-                document.title = `${profile.name}'s DigestLog — Food, Drink & Symptom Tracker`;
+                document.title = `${profile.name}'s Diary Buddy — Food, Drink & Symptom Tracker`;
             } else {
                 if (titleEl) titleEl.textContent = "KJ's Diary";
-                document.title = "KJ's DigestLog — Food, Drink & Symptom Tracker";
+                document.title = "Diary Buddy — Food, Drink & Symptom Tracker";
             }
         }
 
@@ -1134,17 +1104,208 @@
             showToast('Entry deleted');
         }
 
-        // Export JSON backup
+        // Export a clean, printable Doctor / Clinical Summary Report (Save as PDF via Print)
         function exportData() {
-            const payload = { profile, entries };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `digestlog-backup-${getTodayStr()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Exported JSON backup');
+            const patientName = profile?.name || 'Patient';
+            const reportDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            // Group entries chronologically by date
+            const grouped = {};
+            entries.forEach(entry => {
+                if (!grouped[entry.date]) grouped[entry.date] = [];
+                grouped[entry.date].push(entry);
+            });
+            const sortedDates = Object.keys(grouped).sort();
+
+            const dateRangeText = sortedDates.length > 0
+                ? `${new Date(sortedDates[0] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} – ${new Date(sortedDates[sortedDates.length - 1] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : 'No entries recorded';
+
+            // Executive symptom summary
+            const symptomEntries = entries.filter(e => e.category === 'symptom');
+            const foodCount = entries.filter(e => e.category === 'food').length;
+            const drinkCount = entries.filter(e => e.category === 'drink').length;
+
+            const symptomCounts = {};
+            symptomEntries.forEach(s => {
+                const key = s.title.trim();
+                if (!symptomCounts[key]) symptomCounts[key] = { count: 0, maxSev: 0 };
+                symptomCounts[key].count++;
+                symptomCounts[key].maxSev = Math.max(symptomCounts[key].maxSev, s.severity || 0);
+            });
+
+            const symptomSummaryRows = Object.entries(symptomCounts)
+                .sort((a, b) => b[1].count - a[1].count)
+                .map(([name, stats]) => `
+                    <tr>
+                        <td>${escapeHtml(name)}</td>
+                        <td style="text-align:center;">${stats.count}</td>
+                        <td style="text-align:center;">${stats.maxSev ? `${stats.maxSev}/5 (${getSeverityText(stats.maxSev)})` : '—'}</td>
+                    </tr>
+                `).join('');
+
+            const timelineSections = sortedDates.length > 0
+                ? sortedDates.map(dateStr => {
+                    const dt = new Date(dateStr + 'T00:00:00');
+                    const heading = dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                    const rows = grouped[dateStr]
+                        .sort((a, b) => a.time.localeCompare(b.time))
+                        .map(item => {
+                            const typeLabel = item.category.charAt(0).toUpperCase() + item.category.slice(1);
+                            const badgeColor = item.category === 'food' ? '#047857;background:#ecfdf5;border:1px solid #a7f3d0;'
+                                : item.category === 'drink' ? '#0369a1;background:#f0f9ff;border:1px solid #bae6fd;'
+                                : '#be123c;background:#fff1f2;border:1px solid #fecdd3;';
+                            const sevText = item.category === 'symptom' && item.severity
+                                ? `${item.severity}/5 (${getSeverityText(item.severity)})`
+                                : '—';
+                            const rowBg = item.category === 'symptom' ? 'background:#fffafa;' : '';
+                            return `
+                                <tr style="${rowBg}">
+                                    <td class="mono">${escapeHtml(item.time)}</td>
+                                    <td><span class="badge" style="color:${badgeColor}">${typeLabel}</span></td>
+                                    <td><strong>${escapeHtml(item.title)}</strong></td>
+                                    <td>${sevText}</td>
+                                    <td class="notes">${item.notes ? escapeHtml(item.notes).replace(/\n/g, '<br>') : '<span style="color:#94a3b8;">—</span>'}</td>
+                                </tr>
+                            `;
+                        }).join('');
+
+                    return `
+                        <section class="day-block">
+                            <h3>${heading}</h3>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width:68px;">Time</th>
+                                        <th style="width:88px;">Type</th>
+                                        <th style="width:28%;">Item / Symptom</th>
+                                        <th style="width:120px;">Severity</th>
+                                        <th>Notes / Ingredients / Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </section>
+                    `;
+                }).join('')
+                : `<p style="color:#64748b;font-style:italic;">No food, drink, or symptom entries have been recorded yet.</p>`;
+
+            const profileDetailsHtml = `
+                <div class="meta-grid">
+                    <div><span class="meta-label">Name</span><div class="meta-value">${escapeHtml(patientName)}</div></div>
+                    <div><span class="meta-label">Age</span><div class="meta-value">${profile?.age ? escapeHtml(profile.age) + ' years' : '—'}</div></div>
+                    <div><span class="meta-label">Height</span><div class="meta-value">${profile?.height ? escapeHtml(profile.height) + ' cm' : '—'}</div></div>
+                    <div><span class="meta-label">Weight</span><div class="meta-value">${profile?.weight ? escapeHtml(profile.weight) + ' kg' : '—'}</div></div>
+                </div>
+                ${profile?.notes ? `<div class="allergies"><strong>Known Allergies / Health Notes:</strong> ${escapeHtml(profile.notes)}</div>` : ''}
+            `;
+
+            const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Food &amp; Symptom Clinical Report — ${escapeHtml(patientName)}</title>
+<style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; line-height: 1.45; margin: 0; padding: 24px; background: #f8fafc; }
+    .page { max-width: 900px; margin: 0 auto; background: #fff; padding: 32px 36px; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+    .subtitle { margin: 4px 0 0; font-size: 12px; color: #475569; }
+    .print-bar { text-align: right; margin-bottom: 16px; max-width: 900px; margin-left: auto; margin-right: auto; }
+    .print-btn { background: #059669; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .print-btn:hover { background: #047857; }
+    .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+    .meta-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700; }
+    .meta-value { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .allergies { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 12.5px; padding: 9px 12px; border-radius: 8px; margin-bottom: 18px; }
+    .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .summary-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+    .summary-card .num { font-size: 20px; font-weight: 700; }
+    .summary-card .lbl { font-size: 11px; color: #64748b; }
+    h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin: 22px 0 12px; }
+    h3 { font-size: 13.5px; margin: 0 0 8px; color: #0f172a; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; }
+    .day-block { margin-bottom: 18px; page-break-inside: avoid; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: #475569; border-bottom: 1px solid #cbd5e1; padding: 6px 8px; background: #fff; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; vertical-align: top; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; color: #334155; }
+    .badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+    .notes { color: #334155; }
+    .footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 10.5px; color: #64748b; display: flex; justify-content: space-between; }
+    @media print {
+        body { background: #fff; padding: 0; }
+        .page { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+        .print-bar { display: none; }
+    }
+</style>
+</head>
+<body>
+    <div class="print-bar">
+        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+    <div class="page">
+        <div class="header">
+            <div>
+                <h1>Food, Drink &amp; Symptom Diary Report</h1>
+                <p class="subtitle">Date range: ${dateRangeText}</p>
+            </div>
+            <div style="text-align:right;font-size:11.5px;color:#475569;">
+                <div><strong>Report Generated:</strong></div>
+                <div>${reportDate}</div>
+            </div>
+        </div>
+
+        ${profileDetailsHtml}
+
+        <div class="summary-strip">
+            <div class="summary-card"><div class="num">${sortedDates.length}</div><div class="lbl">Days Logged</div></div>
+            <div class="summary-card"><div class="num" style="color:#059669;">${foodCount}</div><div class="lbl">Food Entries</div></div>
+            <div class="summary-card"><div class="num" style="color:#0284c7;">${drinkCount}</div><div class="lbl">Drink Entries</div></div>
+            <div class="summary-card"><div class="num" style="color:#e11d48;">${symptomEntries.length}</div><div class="lbl">Symptoms Recorded</div></div>
+        </div>
+
+        ${symptomEntries.length > 0 ? `
+            <h2>Symptom Frequency &amp; Peak Severity Summary</h2>
+            <table style="margin-bottom:18px;">
+                <thead>
+                    <tr>
+                        <th>Reported Symptom</th>
+                        <th style="width:110px;text-align:center;">Occurrences</th>
+                        <th style="width:180px;text-align:center;">Peak Severity</th>
+                    </tr>
+                </thead>
+                <tbody>${symptomSummaryRows}</tbody>
+            </table>
+        ` : ''}
+
+        <h2>Chronological Daily Log</h2>
+        ${timelineSections}
+
+        <div class="footer">
+            <span>Generated by Diary Buddy (self-reported patient log)</span>
+            <span>All times shown in 24-hour local format</span>
+        </div>
+    </div>
+</body>
+</html>`;
+
+            const reportWindow = window.open('', '_blank');
+            if (reportWindow) {
+                reportWindow.document.open();
+                reportWindow.document.write(reportHtml);
+                reportWindow.document.close();
+                showToast('Opened printable doctor report');
+            } else {
+                // Fallback if pop-ups are blocked: download the HTML report file
+                const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `doctor-report-${getTodayStr()}.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Downloaded doctor report (.html)');
+            }
         }
 
         // Close modal on backdrop click or Escape key
